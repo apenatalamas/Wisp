@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Party check</title></head>
+<body style="font:16px/1.5 sans-serif;padding:20px"><h1>Party check</h1><ol id="log"></ol>
+<script>
+const window_claude_absent=true;
+const {floor}=Math;
+const ONLINE={url:'https://hrjrdwyycfgeanppebks.supabase.co',key:'sb_publishable_R_Ueea_TsrPSRutgH_44mQ_xNlaDkii'};
+const IN_CLAUDE=false;
+const LINK=IN_CLAUDE?'https://claude.ai/artifact/Ebz57qu4sNUR93BitjcbnX':location.origin+location.pathname;
+const SUPA_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js';
+const loadJs=u=>window.supabase&&window.supabase.createClient?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.append(e)});
+/* Party room for the game's own website, built on Supabase Realtime broadcast.
+   It offers the same calls the game uses from Claude's room (join, emit, on, presence, peers, onPeers, leave).
+   To stay inside Supabase's free message allowance, everything a player sends is bundled into one
+   message about 5 times a second, and only a heartbeat every 2 seconds while nothing changes. */
+async function onlineRoom(){if(!/^https:\/\/[a-z0-9.-]+$/i.test(ONLINE.url||'')||!ONLINE.key)return null;await loadJs(SUPA_JS);const sb=window.supabase.createClient(ONLINE.url,ONLINE.key,{auth:{persistSession:false},realtime:{params:{eventsPerSecond:20}}});
+ try{sb.from('heartbeat').select('id').limit(1).then(()=>{},()=>{})}catch(e){}
+ return{join:name=>new Promise((res,rej)=>{const me=Math.random().toString(36).slice(2,12),ch=sb.channel('wisp-'+name,{config:{broadcast:{self:false},presence:{key:me}}}),peers=new Map,ph=[],th={};let pres={},out=[],dirty=1,last=0,alive=true,done=0;
+  const list=()=>{const l=[{peer:me,sameTab:true,isMe:true,kind:'viewer',presence:pres}];for(const [k,v] of peers)l.push({peer:k,sameTab:false,isMe:false,kind:'viewer',presence:v.p});return l};
+  const fire=()=>{const c={peers:list()};for(const f of ph)try{f(c)}catch(e){}};
+  ch.on('broadcast',{event:'t'},({payload:m})=>{if(!alive||!m||typeof m.f!=='string'||!/^[a-z0-9]{4,16}$/.test(m.f))return;let p=peers.get(m.f);if(!p)peers.set(m.f,p={p:Object.freeze({}),at:0});p.at=Date.now();if(m.p&&typeof m.p==='object')p.p=Object.freeze(m.p);
+   if(Array.isArray(m.e))for(const ev of m.e.slice(0,60)){if(!Array.isArray(ev)||typeof ev[0]!=='string')continue;for(const f of th[ev[0]]||[])try{f({topic:ev[0],data:ev[1],peer:m.f,sameTab:false,isMe:false,kind:'viewer'})}catch(e){}}if(m.p)fire()});
+  ch.on('presence',{event:'leave'},({key})=>{if(peers.delete(key))fire()});
+  const flush=()=>{if(!alive||!done)return;const now=Date.now();for(const [k,v] of peers)if(now-v.at>8000){peers.delete(k);fire()}if(now-last<190)return;const beat=now-last>=2000;if(!out.length&&!dirty&&!beat)return;if(!peers.size&&!beat)return;const m={f:me};if(dirty||beat)m.p=pres;if(out.length)m.e=out;out=[];dirty=0;last=now;ch.send({type:'broadcast',event:'t',payload:m}).catch(()=>{})};
+  const iv=setInterval(flush,100);
+  const R={name,emit(t,d){if(peers.size)out.push([t,d]);return Promise.resolve()},on(t,f){(th[t]=th[t]||[]).push(f);return()=>{}},presence(p){for(const k in p){if(p[k]===null)delete pres[k];else pres[k]=p[k]}dirty=1;return Promise.resolve()},peers:list,onPeers(f){ph.push(f);setTimeout(()=>f({peers:list()}),0);return()=>{}},connected:()=>alive,async leave(){alive=false;clearInterval(iv);try{await ch.untrack()}catch(e){}try{sb.removeChannel(ch)}catch(e){}}};
+  const to=setTimeout(()=>{if(!done)rej({code:'upstream_error'})},12000);
+  ch.subscribe(st=>{if(st==='SUBSCRIBED'&&!done){done=1;clearTimeout(to);ch.track({j:1}).catch(()=>{});res(R)}else if(!done&&(st==='CHANNEL_ERROR'||st==='TIMED_OUT')){clearTimeout(to);rej({code:'upstream_error'})}})})}}
+let ROOM=null,pR=null,pcode='',mpErr='',mates=new Map,presT=0;
+const codeIn=()=>{const m=/^#(party-[a-z0-9]{4,10})$/.exec(location.hash||'');return m?m[1]:''};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+const log=t=>{const li=document.createElement('li');li.textContent=t;document.getElementById('log').append(li)};
+(async()=>{try{
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ const ra=await onlineRoom(),rb=await onlineRoom();log('Supabase library loaded: '+(!!ra&&!!rb));
+ const sb=window.supabase.createClient(ONLINE.url,ONLINE.key,{auth:{persistSession:false}});const hb=await sb.from('heartbeat').select('id').limit(1);
+ log('Heartbeat table: '+(hb.error?'ERROR '+hb.error.message:'OK '+JSON.stringify(hb.data)));
+ const code='check-'+Math.random().toString(36).slice(2,8);const A=await ra.join(code);log('Player A joined');const B=await rb.join(code);log('Player B joined');
+ let got=null,lat=0,t0=0;B.on('hit',m=>{got=m;lat=Date.now()-t0});
+ A.presence({x:12.5,n:'A'});B.presence({x:3,n:'B'});
+ for(let i=0;i<40;i++){await sleep(250);if(A.peers().length>1&&B.peers().length>1)break}
+ const ap=A.peers(),bp=B.peers();log('A sees '+(ap.length-1)+' other player(s), B sees '+(bp.length-1));
+ const pb=bp.find(p=>!p.sameTab);log('B got A\'s position: '+(pb&&pb.presence.x));
+ t0=Date.now();A.emit('hit',{to:'x',d:42});for(let i=0;i<40&&!got;i++)await sleep(100);
+ log(got?'B received A\'s attack message ('+JSON.stringify(got.data)+') in about '+lat+' ms':'B did NOT receive the attack message');
+ await A.leave();for(let i=0;i<40;i++){await sleep(250);if(B.peers().length===1)break}
+ log('B noticed A leaving: '+(B.peers().length===1));await B.leave();
+ log(got&&pb&&pb.presence.x===12.5&&!hb.error?'ALL GOOD':'SOMETHING FAILED');
+}catch(e){log('ERROR '+(e&&(e.message||e.code)||e))}})();
+</script></body></html>

@@ -1,6 +1,6 @@
-# Wisp and the five realms
+# Wisp and the Eight Legends
 
-A 3D open-world adventure game by Andrés, played in the browser. Explore five realms, recruit eight heroes, clear the temples and beat five bosses. Friends can join a party to fight together and battle each other in the arenas.
+A 3D open-world adventure game by Andrés, played in the browser. Explore eight realms, recruit eight heroes, clear the temples, beat eight bosses and face Super Striker as Mega Wisp. Friends can join a party to fight together and battle each other in the arenas.
 
 **Play:** https://apenatalamas.github.io/Wisp/
 

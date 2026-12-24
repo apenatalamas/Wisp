@@ -33,6 +33,19 @@ h1,h2,h3,p{margin:0}
 #title .go{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 #title .go button:first-child{font-size:22px;padding:14px 34px}
 #load{font-weight:700;background:var(--deep);padding:8px 14px;border-radius:12px}
+/* Christmas 2026 decorations (shown on December 24 and 25 only) */
+#title h1{position:relative}
+.xhat{position:absolute;left:-.3em;top:-.5em;width:.78em;transform:rotate(-20deg);pointer-events:none;filter:drop-shadow(0 3px 0 #12382f)}
+#title h1.xm{margin-top:.62em}
+.xlights{position:absolute;left:-.1em;top:-.7em;width:calc(100% + .3em);height:auto}
+.xlights circle{animation:xb 1.6s infinite}
+@keyframes xb{50%{opacity:.3}}
+.xmsg{display:inline-block;margin-top:.7em;font-size:clamp(16px,2.6vw,22px);font-weight:900;color:#fffbe9;background:#c62f3a;border-radius:12px;padding:4px 14px;text-shadow:none;box-shadow:0 3px 0 #7d1820}
+.xsnow{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.xsnow i{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.9;animation:xf linear infinite}
+@keyframes xf{to{transform:translate(var(--dx),110vh)}}
+#title h1,#title .go{position:relative}
+@media (prefers-reduced-motion:reduce){.xsnow{display:none}}
 </style>
 <div id="title">
   <h1>Wisp and the Eight Legends<small>by Andrés</small></h1>
@@ -109,6 +122,12 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,smooth=(a,b,v)=>{v=cl
 let seed=7;const sr=()=>{seed=(seed*16807)%2147483647;return seed/2147483647},srr=(a,b)=>a+sr()*(b-a);
 const angD=(a,b)=>{let d=(b-a)%(2*PI);if(d>PI)d-=2*PI;if(d<-PI)d+=2*PI;return d};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* Christmas 2026: decorate the title screen on December 24 and 25 (each player's own clock), then stop by itself */
+{const d=new Date();if(d.getFullYear()===2026&&d.getMonth()===11&&d.getDate()>=24&&d.getDate()<=25){const t=$('title'),h=t.querySelector('h1'),sn=document.createElement('div');sn.className='xsnow';sn.setAttribute('aria-hidden','true');
+ sn.innerHTML=Array.from({length:44},()=>`<i style="left:${(random()*100).toFixed(1)}%;width:${(3+random()*6).toFixed(1)}px;height:${(3+random()*6).toFixed(1)}px;animation-duration:${(6+random()*8).toFixed(1)}s;animation-delay:-${(random()*14).toFixed(1)}s;--dx:${(random()*80-40).toFixed(0)}px"></i>`).join('');t.prepend(sn);
+ const B=['#ff4d5e','#ffd84a','#4fc3ff','#8ff06a','#ff9ad6'],L=Array.from({length:11},(_,k)=>{const x=12+k*31,y=16+sin(k*1.1)*7;return`<line x1="${x}" y1="${y-6}" x2="${x}" y2="${y-1}" stroke="#12382f" stroke-width="3"/><circle cx="${x}" cy="${y+6}" r="7" fill="${B[k%5]}" stroke="#12382f" stroke-width="2" style="animation-delay:${(k%3)*.5}s"/>`}).join('');
+ h.classList.add('xm');h.insertAdjacentHTML('afterbegin',`<svg class="xlights" viewBox="0 0 334 34" aria-hidden="true"><path d="M2 8 Q 80 30 167 12 T 332 10" fill="none" stroke="#12382f" stroke-width="3"/>${L}</svg><svg class="xhat" viewBox="0 0 100 90" aria-hidden="true"><path d="M14 70 C 22 30 46 6 78 14 C 70 28 74 48 86 66 Z" fill="#d8323e" stroke="#12382f" stroke-width="4"/><rect x="6" y="62" width="88" height="20" rx="10" fill="#fffbe9" stroke="#12382f" stroke-width="4"/><circle cx="82" cy="14" r="10" fill="#fffbe9" stroke="#12382f" stroke-width="4"/></svg>`);
+ const m=document.createElement('span');m.className='xmsg';m.textContent='Merry Christmas!';h.querySelector('small').after(m)}}
 
 /* ---------- game data ---------- */
 // realm order: forest, slime, snow, lava, shadow
